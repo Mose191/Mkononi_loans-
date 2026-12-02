@@ -105,7 +105,7 @@ export default function CreateAccount() {
                   id="fullName"
                   name="fullName"
                   type="text"
-                  placeholder="e.g. Moses Odhiambo"
+                  placeholder="e.g. John Zuckerberg"
                   value={formData.fullName}
                   onChange={handleChange}
                 />
