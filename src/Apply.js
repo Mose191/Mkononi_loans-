@@ -20,6 +20,7 @@ import {
 import "./AppShell.css";
 import { useAuth } from "./AuthContext";
 import { auth } from "./firebase";
+import IdentityVerification from "./IdentityVerification";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
@@ -41,9 +42,10 @@ const durations = [
 
 const steps = [
   { step: 1, label: "Activate" },
-  { step: 2, label: "Loan Amount" },
-  { step: 3, label: "Personal Details" },
-  { step: 4, label: "Review & Submit" },
+  { step: 2, label: "Verify ID" },
+  { step: 3, label: "Loan Amount" },
+  { step: 4, label: "Personal Details" },
+  { step: 5, label: "Review & Submit" },
 ];
 
 const ACTIVATION_FEE = 100;
@@ -58,6 +60,7 @@ export default function ApplyForLoan() {
 
   // The account's activation status comes from the user's profile
   const activated = !!user?.activated;
+  const kycApproved = user?.kycStatus === "approved";
 
   const [currentStep, setCurrentStep] = useState(1);
   const [maxStepReached, setMaxStepReached] = useState(1);
@@ -116,14 +119,16 @@ export default function ApplyForLoan() {
 
   const durationLabel = durations.find((d) => d.value === duration)?.label || `${duration} Days`;
 
-  // Steps 2 to 4 are locked until the account is activated
+  // Step 2 needs activation; steps 3 to 5 also need approved ID verification
   const goToStep = (step) => {
     if (step > 1 && !activated) return;
+    if (step > 2 && !kycApproved) return;
     if (step <= maxStepReached) setCurrentStep(step);
   };
 
   const advanceTo = (step) => {
     if (step > 1 && !activated) return;
+    if (step > 2 && !kycApproved) return;
     setCurrentStep(step);
     setMaxStepReached((prev) => Math.max(prev, step));
   };
@@ -291,7 +296,7 @@ export default function ApplyForLoan() {
             {steps.map((item, index) => {
               const isActive = item.step === currentStep;
               const isDone = item.step === 1 ? activated : item.step < currentStep;
-              const isLocked = item.step > 1 && !activated;
+              const isLocked = (item.step > 1 && !activated) || (item.step > 2 && !kycApproved);
               const isClickable = !isLocked && item.step <= maxStepReached;
 
               return (
@@ -300,7 +305,7 @@ export default function ApplyForLoan() {
                     className="stepper-item-content"
                     onClick={() => goToStep(item.step)}
                     style={{ cursor: isClickable ? "pointer" : "default" }}
-                    title={isLocked ? "Activate your account to unlock this step" : undefined}
+                    title={isLocked ? (!activated ? "Activate your account to unlock this step" : "Verify your identity to unlock this step") : undefined}
                   >
                     <div
                       className={`stepper-circle ${isActive ? "active" : ""} ${isDone ? "done" : ""} ${
@@ -384,8 +389,11 @@ export default function ApplyForLoan() {
             </div>
           )}
 
-          {/* Step 2: Loan Amount */}
-          {currentStep === 2 && (
+          {/* Step 2: Verify identity (ID photos + selfie, reviewed by us) */}
+          {currentStep === 2 && <IdentityVerification onApproved={() => advanceTo(3)} />}
+
+          {/* Step 3: Loan Amount */}
+          {currentStep === 3 && (
             <div className="card">
               <div className="slider-wrap" style={{ marginBottom: 32 }}>
                 <p style={{ margin: "0 0 16px", fontWeight: 500, color: "#1e293b" }}>How much do you need?</p>
@@ -472,7 +480,7 @@ export default function ApplyForLoan() {
 
               <button
                 type="button"
-                onClick={() => advanceTo(3)}
+                onClick={() => advanceTo(4)}
                 className="btn-primary"
                 style={{ marginTop: 24 }}
               >
@@ -481,8 +489,8 @@ export default function ApplyForLoan() {
             </div>
           )}
 
-          {/* Step 3: Personal Details */}
-          {currentStep === 3 && (
+          {/* Step 4: Personal Details */}
+          {currentStep === 4 && (
             <div className="card">
               <p style={{ margin: "0 0 20px", fontWeight: 500, color: "#1e293b" }}>
                 Confirm your details before we process your loan
@@ -551,12 +559,12 @@ export default function ApplyForLoan() {
               </div>
 
               <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-                <button type="button" onClick={() => setCurrentStep(2)} className="btn-outline">
+                <button type="button" onClick={() => setCurrentStep(3)} className="btn-outline">
                   Back
                 </button>
                 <button
                   type="button"
-                  onClick={() => validatePersonalDetails() && advanceTo(4)}
+                  onClick={() => validatePersonalDetails() && advanceTo(5)}
                   className="btn-primary"
                 >
                   Continue
@@ -565,8 +573,8 @@ export default function ApplyForLoan() {
             </div>
           )}
 
-          {/* Step 4: Review & Submit */}
-          {currentStep === 4 && (
+          {/* Step 5: Review & Submit */}
+          {currentStep === 5 && (
             <div className="card">
               <p style={{ margin: "0 0 16px", fontWeight: 600, color: "#1e293b" }}>Loan Summary</p>
               <div className="summary-list" style={{ marginBottom: 28 }}>
@@ -623,7 +631,7 @@ export default function ApplyForLoan() {
               )}
 
               <div style={{ display: "flex", gap: 12 }}>
-                <button type="button" onClick={() => setCurrentStep(3)} className="btn-outline">
+                <button type="button" onClick={() => setCurrentStep(4)} className="btn-outline">
                   Back
                 </button>
                 <button

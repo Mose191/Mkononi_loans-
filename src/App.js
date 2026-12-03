@@ -16,7 +16,7 @@ import MyProfile from "./Profile";
 import LoanDetails from "./Loandetails";
 import Settings from "./settings";
 import HelpSupport from "./help";
-
+import AdminKyc from "./AdminKyc";
 const guard = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
 
 export default function App() {
@@ -36,6 +36,7 @@ export default function App() {
           <Route path="/loan-details/:loanId" element={guard(<LoanDetails />)} />
           <Route path="/settings" element={guard(<Settings />)} />
           <Route path="/help" element={guard(<HelpSupport />)} />
+         <Route path="/admin/kyc" element={guard(<AdminKyc/>)}/>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>
